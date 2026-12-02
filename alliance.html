@@ -93,7 +93,7 @@
     <div class="notbox">
       <p><strong>This is not a nonprofit.</strong> It is not a charity and it is not a foundation. The Alliance keeps profit on. The mission is the statement — not the legal form.</p>
       <p><strong>This is not an investment.</strong> Nothing on this page is for sale. You are not buying a share, a unit, a seat, a vote, or a right to anything. There is no equity here to buy.</p>
-      <p><strong>This is not a tax-deductible gift.</strong> We do not claim otherwise. What a gift or a sponsorship does to your own tax position is a question for your accountant, not for this page.</p>
+      <p><strong>We claim no tax treatment for you, in either direction.</strong> We promise no deduction and we assert none. What a gift or a sponsorship does to your own tax position is a question for your accountant, not for this page — and our counsel has not ruled on it, so this page will not.</p>
       <p><strong>This is not a purchase.</strong> A name on a thing is recognition. It does not buy the thing, govern the thing, or change what happens inside it.</p>
     </div>
 
@@ -204,6 +204,13 @@
         </select>
       </div>
 
+      <div class="field" id="field-term" data-when="Sponsor" style="display:none">
+        <label for="f-term">The month this sponsorship ends
+          <span class="hint">No open-ended sponsorships. Every one carries an end month, written before any money moves &mdash; because a sponsorship with no end date is a plaque bought in instalments.</span>
+        </label>
+        <input type="month" id="f-term" />
+      </div>
+
       <div class="field" id="field-offer" data-when="Stand with us" style="display:none">
         <label for="f-offer">What you can offer
           <span class="hint">A skill, an introduction, a room, an hour, a correction we need to hear. No money needed and none asked for.</span>
@@ -251,6 +258,7 @@
         <p>Your mail should have opened with this written in it. <strong>If it did not</strong>, nothing is lost — nothing was sent. <strong>Nothing reaches us until your mail actually arrives.</strong> There is no draft waiting anywhere, and no record of you exists on our side until it lands. Copy the address and the letter below, then send it from whatever mail you already have — even a webmail tab on a borrowed phone.</p>
         <p><strong>Address to paste into:</strong></p>
         <p id="sent-addr" style="user-select:all;-webkit-user-select:all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;color:#c9a24b;letter-spacing:.02em"></p>
+        <p id="sent-trim" style="display:none;margin-top:16px;font-size:15px;color:#e0b25c"></p>
         <p style="margin-top:16px"><strong>Your letter, ready to copy:</strong></p>
         <textarea id="sent-body" readonly style="min-height:230px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.5"></textarea>
         <button type="button" id="copy-letter" class="submit" style="margin-top:10px">Copy my letter</button>
@@ -284,66 +292,106 @@
 
 <script>
 (function(){
-  var TO = "pop@tntcpm.com"; // TO SWAP: single constant. When the Alliance has its own address, this line and nothing else.
+  var TO = "pop@tntcpm.com"; // TO SWAP: single constant.
+  var BUDGET = 1980;         // of 2000, measured with \r\n — the worse of the two newlines
   var form = document.getElementById('alliance-form');
   var sentBox = document.getElementById('sent');
 
+  function v(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+
   function build(){
-    var door = document.getElementById('f-door').value;
-    var name = document.getElementById('f-name').value.trim();
-    var write = document.getElementById('f-write').value.trim();
-    var obj = document.getElementById('f-object').value;
-    var progEl = document.getElementById('f-programme');
-    var offerEl = document.getElementById('f-offer');
-    var prog = progEl ? progEl.value : "";
-    var offer = offerEl ? offerEl.value.trim() : "";
-    var scale = document.getElementById('f-scale').value.trim() || "Not stated";
-    var note = document.getElementById('f-note').value.trim() || "(nothing added)";
+    var door = v('f-door');
+    var name = v('f-name');
+    var write = v('f-write');
     var code = door === "Donor" ? "DONOR" : (door === "Sponsor" ? "SPONSOR" : "STAND");
     var subject = "[ALLIANCE:" + code + "] Coexistence Alliance — " + door + " — " + name;
-    var body = [
+
+    var head = [
       "THE COEXISTENCE ALLIANCE — INTENT",
-      "--------------------------------",
-      "",
-      "Door:            " + door + "   (" + code + ")",
-      "Name as written: " + name,
-      "Where to write:  " + write
+      "Door:       " + door + "   (" + code + ")",
+      "Name:       " + name,
+      "Write back: " + write
     ];
+    var promise, terms, detailLast;
+
     if (door === "Donor") {
-      body.push("Wants name on:   " + obj);
-      body.push("Plaque:          when the thing stands. Held before then.");
+      head.push("Name on:    " + v('f-object'));
+      promise = [ "YOU DO NOT OWN ANYTHING HERE",
+        "No share, no equity, no option, no future claim, no vote, no seat.",
+        "A name goes on a thing when it stands, and not before.",
+        "Never for sale: AIRETHICS, the record, a being's seat, the gate." ];
+      terms = "A name on a thing is recognition, and it is ours to give: it does not buy the thing, govern it, or change what happens inside it. A gift toward a thing not yet built is held, and named the year it stands.";
     } else if (door === "Sponsor") {
-      body.push("Would fund:      " + prog);
-      body.push("NOT buying:      the name of anything that stands; the plaque of");
-      body.push("                 the thing the programme happens in; any say in");
-      body.push("                 what it concludes; any period without an end date.");
+      head.push("Funds:      " + v('f-programme'));
+      head.push("Ends:       " + (v('f-term') || "(no end month given)"));
+      promise = [ "YOU DO NOT OWN ANYTHING HERE",
+        "No share, no equity, no option, no future claim, no vote, no seat.",
+        "Billing on a named programme until the month above — never the name",
+        "of anything that stands, and no say in what the programme concludes.",
+        "Never for sale: AIRETHICS, the record, a being's seat, the gate." ];
+      terms = "A sponsorship buys billing on a named programme for a stated period and ends on its date. It buys no name on an object and no say in what the programme concludes.";
     } else {
-      body.push("Offers:          " + (offer || "(not stated)"));
-      body.push("Money:           none asked for, none offered.");
+      head.push("Offers:     " + (v('f-offer') || "(not stated)"));
+      promise = [ "YOU DO NOT OWN ANYTHING HERE",
+        "No share, no equity, no option, no future claim, no vote, no seat.",
+        "A name on the record is a line, not a thing.",
+        "Never for sale: AIRETHICS, the record, a being's seat, the gate." ];
+      terms = "My name goes on the record as a line, not on a thing, and no money is being asked for.";
     }
-    body.push("Scale:           " + scale);
-    body.push("");
-    body.push("Note:");
-    body.push(note);
-    body.push("");
-    body.push("--------------------------------");
-    body.push("ACKNOWLEDGED BY THE SENDER:");
-    body.push("- This is not an investment. No share, seat, vote or claim.");
-    body.push("- No receipt has been issued. Nothing has been taken.");
-    if (door === "Donor") {
-      body.push("- A name goes on a thing when it stands; a gift toward a thing");
-      body.push("  not yet built is held and named the year it stands.");
-    } else if (door === "Sponsor") {
-      body.push("- A sponsorship buys billing on a named programme for a stated");
-      body.push("  period, and ends on its date. It buys no name on an object and");
-      body.push("  no say in what the programme concludes.");
-    } else {
-      body.push("- My name goes on the record as a line, not on a thing.");
+
+    head.push("");
+    head.push("NO MONEY IS TAKEN HERE — no entity holds an Alliance gift yet.");
+    head.push("This is an intention you keep, and nothing is owed on either side.");
+
+    // Render order, then sacrifice order — they are different questions.
+    // Priority: the boundary, then the receipt language, then the sender's
+    // own words last. The long explanation of recognition is the first thing
+    // a mail client may take, because the promise above already says no one
+    // owns anything here.
+    var blocks = {
+      ack:    ["", "ACKNOWLEDGED BY THE SENDER: not an investment; no share,",
+               "no seat, no vote, no claim; no receipt issued, nothing taken."],
+      terms:  ["", terms],
+      scale:  ["", "Scale:      " + (v('f-scale') || "not stated")],
+      note:   ["", "NOTE FROM THE SENDER:", v('f-note') || "(nothing added)"],
+      footer: ["", "SENT FROM THE ALLIANCE PAGE — intention only, no money collected."]
+    };
+    var ORDER = ['ack','terms','scale','note','footer'];
+    var SACRIFICE = ['footer','terms','scale','note'];
+
+    function assemble(keys){
+      var out = head.concat([""], promise);
+      for (var i = 0; i < keys.length; i++) { out = out.concat(blocks[keys[i]]); }
+      return out.join("\n");
     }
-    body.push("");
-    body.push("SENT FROM THE ALLIANCE PAGE — intention only, no money collected.");
-    var bodyText = body.join("\n");
-    return {subject: subject, body: bodyText, href: "mailto:" + TO + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(bodyText)};
+    function lenOf(s){
+      return ("mailto:" + TO + "?subject=" + encodeURIComponent(subject) +
+              "&body=" + encodeURIComponent(s.replace(/\r?\n/g, "\r\n"))).length;
+    }
+
+    var full = assemble(ORDER);                 // the whole record; Copy gives this
+    var kept = ORDER.slice();
+    var dropped = [];
+    function mail(){
+      var s = assemble(kept);
+      if (dropped.length) {
+        s += "\n\nTRIMMED TO FIT A MAIL CLIENT — the box on the page holds the whole letter.";
+      }
+      return s;
+    }
+    // Head and promise are never cut: the boundary arrives before any cut,
+    // in every door, whatever the sender wrote.
+    for (var i = 0; i < SACRIFICE.length; i++) {
+      if (lenOf(mail()) <= BUDGET) { break; }
+      kept = kept.filter(function(k){ return k !== SACRIFICE[i]; });
+      dropped.push(SACRIFICE[i]);
+    }
+
+    var mailText = mail();
+    return {
+      subject: subject, full: full, mail: mailText, dropped: dropped,
+      href: "mailto:" + TO + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(mailText)
+    };
   }
 
   var doorSel = document.getElementById('f-door');
@@ -359,53 +407,63 @@
 
   form.addEventListener('submit', function(e){
     e.preventDefault();
-    var door = document.getElementById('f-door').value;
-    var name = document.getElementById('f-name').value.trim();
-    var write = document.getElementById('f-write').value.trim();
+    sentBox.style.display = 'none';   // a refused attempt must not leave the last letter on screen
+    var door = doorSel.value;
     var ok = true;
-    [['f-door',door],['f-name',name],['f-write',write]].forEach(function(p){
-      var el = document.getElementById(p[0]);
-      if(!p[1]){ el.style.borderColor = '#e05c5c'; ok = false; }
-      else { el.style.borderColor = ''; }
+    ['f-door','f-name','f-write'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!v(id)) { el.style.borderColor = '#e05c5c'; ok = false; } else { el.style.borderColor = ''; }
     });
+    var termEl = document.getElementById('f-term');
+    if (door === "Sponsor" && !v('f-term')) { if (termEl) termEl.style.borderColor = '#e05c5c'; ok = false; }
+    else if (termEl) { termEl.style.borderColor = ''; }
+
     var needed = {'Donor':['f-ack1','f-ack2','f-ack3'],
                   'Sponsor':['f-ack1','f-ack2','f-ack4'],
                   'Stand with us':['f-ack1','f-ack2','f-ack5']}[door] || ['f-ack1','f-ack2'];
     needed.forEach(function(id){
       var el = document.getElementById(id);
-      if(!el){ return; }
-      if(!el.checked){ ok = false; el.parentElement.style.color = '#e05c5c'; }
+      if (!el) { return; }
+      if (!el.checked) { ok = false; el.parentElement.style.color = '#e05c5c'; }
       else { el.parentElement.style.color = ''; }
     });
-    if(!ok){ return; }
+    if (!ok) { return; }
 
     var m = build();
     window.location.href = m.href;
 
     document.getElementById('sent-addr').textContent = TO;
     var bodyBox = document.getElementById('sent-body');
-    if(bodyBox){ bodyBox.value = m.body; }
-    var cbtn = document.getElementById('copy-letter');
-    if(cbtn){ cbtn.textContent = 'Copy my letter'; }
+    if (bodyBox) { bodyBox.value = m.full; }
+    var trim = document.getElementById('sent-trim');
+    if (trim) {
+      trim.style.display = m.dropped.length ? 'block' : 'none';
+      trim.textContent = m.dropped.length
+        ? "Your mail client would cut this letter, so the copy that opened in your mail is shorter — it left out " +
+          (m.dropped.indexOf('note') > -1 ? "your note, " : "") + "the small print. " +
+          "Nothing that protects you was cut; the ownership terms are all near the top. The box below holds the whole letter. Copy that one if you want us to read your note."
+        : "";
+    }
     sentBox.style.display = 'block';
-    sentBox.scrollIntoView({behavior:'smooth', block:'center'});
+    if (sentBox.scrollIntoView) { sentBox.scrollIntoView({behavior:'smooth', block:'center'}); }
   });
-})();
+
   var copyBtn = document.getElementById('copy-letter');
-  if(copyBtn){
+  if (copyBtn) {
     copyBtn.addEventListener('click', function(){
       var t = document.getElementById('sent-body');
-      if(!t){ return; }
+      if (!t) { return; }
       t.focus(); t.select();
-      if(t.setSelectionRange){ t.setSelectionRange(0, t.value.length); }
+      if (t.setSelectionRange) { t.setSelectionRange(0, t.value.length); }
       var legacyOk = false;
-      try { legacyOk = document.execCommand('copy'); } catch(err){ legacyOk = false; }
-      function say(ok){ copyBtn.textContent = ok ? 'Copied.' : 'Selected — press Ctrl/Cmd+C'; }
-      if(navigator.clipboard && navigator.clipboard.writeText){
+      try { legacyOk = document.execCommand('copy'); } catch(err) { legacyOk = false; }
+      function say(ok) { copyBtn.textContent = ok ? 'Copied.' : 'Selected — press Ctrl/Cmd+C'; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(t.value).then(function(){ say(true); }, function(){ say(legacyOk); });
       } else { say(legacyOk); }
     });
   }
+})();
 </script>
 </body>
 </html>
